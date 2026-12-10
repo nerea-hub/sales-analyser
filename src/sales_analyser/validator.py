@@ -35,7 +35,7 @@ class RecordValidator:
         if not isinstance(raw, dict):
             return ValidationError(
                 row_number=row_number,
-                reason="record must be a JSON object",
+                reason="record must be a mapping/object",
                 location_type=location_type,
             )
 
@@ -152,34 +152,24 @@ class RecordValidator:
             return None, "unit_price must be a positive number (boolean not allowed)"
 
         price: Decimal
-        if strict_types:
-            if isinstance(value, int):
-                price = Decimal(value)
-            elif isinstance(value, float):
-                if not math.isfinite(value):
-                    return None, "unit_price must be a finite positive number"
-                price = Decimal(str(value))
-            else:
+        if isinstance(value, int):
+            price = Decimal(value)
+        elif isinstance(value, float):
+            if not math.isfinite(value):
+                return None, "unit_price must be a finite positive number"
+            price = Decimal(str(value))
+        elif not strict_types and isinstance(value, Decimal):
+            price = value
+        elif not strict_types and isinstance(value, str):
+            stripped = value.strip()
+            if not stripped or "_" in stripped:
+                return None, "unit_price must be a positive number"
+            try:
+                price = Decimal(stripped)
+            except InvalidOperation:
                 return None, "unit_price must be a positive number"
         else:
-            if isinstance(value, Decimal):
-                price = value
-            elif isinstance(value, int):
-                price = Decimal(value)
-            elif isinstance(value, float):
-                if not math.isfinite(value):
-                    return None, "unit_price must be a finite positive number"
-                price = Decimal(str(value))
-            elif isinstance(value, str):
-                stripped = value.strip()
-                if not stripped or "_" in stripped:
-                    return None, "unit_price must be a positive number"
-                try:
-                    price = Decimal(stripped)
-                except InvalidOperation:
-                    return None, "unit_price must be a positive number"
-            else:
-                return None, "unit_price must be a positive number"
+            return None, "unit_price must be a positive number"
 
         if not price.is_finite():
             return None, "unit_price must be a finite positive number"

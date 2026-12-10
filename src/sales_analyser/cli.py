@@ -6,8 +6,24 @@ from pathlib import Path
 import sys
 from typing import TextIO
 
-from sales_analyser.facade import SalesAnalyserFacade, create_default_facade
+from sales_analyser.exporters import CsvSummaryExporter, JsonSummaryExporter
+from sales_analyser.facade import SalesAnalyserFacade
 from sales_analyser.models import SalesAnalyserError
+from sales_analyser.readers import CsvSalesReader, JsonSalesReader
+
+
+def create_default_facade() -> SalesAnalyserFacade:
+    """Wire the default CSV and JSON strategies into a SalesAnalyserFacade."""
+    return SalesAnalyserFacade(
+        readers={
+            "csv": CsvSalesReader(),
+            "json": JsonSalesReader(),
+        },
+        exporters={
+            "csv": CsvSummaryExporter(),
+            "json": JsonSummaryExporter(),
+        },
+    )
 
 
 def build_parser() -> argparse.ArgumentParser:

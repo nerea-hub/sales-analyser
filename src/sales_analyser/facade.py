@@ -4,13 +4,9 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from sales_analyser.aggregator import SalesAggregator
-from sales_analyser.exporters import (
-    CsvSummaryExporter,
-    JsonSummaryExporter,
-    SummaryExporter,
-)
+from sales_analyser.exporters import SummaryExporter
 from sales_analyser.models import AnalysisResult, UnsupportedFormatError
-from sales_analyser.readers import CsvSalesReader, JsonSalesReader, SalesReader
+from sales_analyser.readers import SalesReader
 from sales_analyser.validator import RecordValidator
 
 
@@ -82,17 +78,3 @@ class SalesAnalyserFacade:
                 f"Unsupported output format '{display}'. Supported formats: {supported}"
             )
         return exporter
-
-
-def create_default_facade() -> SalesAnalyserFacade:
-    """Wire the default CSV and JSON strategies into a SalesAnalyserFacade."""
-    return SalesAnalyserFacade(
-        readers={
-            "csv": CsvSalesReader(),
-            "json": JsonSalesReader(),
-        },
-        exporters={
-            "csv": CsvSummaryExporter(),
-            "json": JsonSummaryExporter(),
-        },
-    )

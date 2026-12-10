@@ -68,10 +68,10 @@ def test_validate_json_record_valid_strict_types() -> None:
 @pytest.mark.parametrize(
     "raw,strict_types,expected_fragment",
     [
-        ("not-a-dict", True, "JSON object"),
-        (123, True, "JSON object"),
-        (None, True, "JSON object"),
-        (["Laptop", 1, 10], True, "JSON object"),
+        ("not-a-dict", True, "mapping/object"),
+        (123, True, "mapping/object"),
+        (None, True, "mapping/object"),
+        (["Laptop", 1, 10], True, "mapping/object"),
         ({"product": "A", "quantity": "1", "unit_price": "10", None: ["extra"]}, False, "extra column"),
         ({"product": "A", "quantity": "1"}, False, "missing required field"),
         ({"product": "A", "quantity": "1", "unit_price": None}, False, "missing required field"),

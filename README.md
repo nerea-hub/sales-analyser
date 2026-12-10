@@ -11,8 +11,8 @@ Layered package layout under `src/sales_analyser/`:
 - `validator.py` — `RecordValidator` validating raw records and collecting per-row `ValidationError` diagnostics.
 - `aggregator.py` — `SalesAggregator` grouping by case-sensitive trimmed `product`, summing exact `Decimal` line totals, rounding once per product (`ROUND_HALF_UP`, 2 decimal places), and sorting alphabetically.
 - `exporters.py` — `SummaryExporter` strategy protocol with `CsvSummaryExporter` and `JsonSummaryExporter`.
-- `facade.py` — `SalesAnalyserFacade` (DIP/OCP-compliant via injected format registries) and `create_default_facade()`.
-- `cli.py` & `__main__.py` — Thin `argparse` CLI printing warnings/errors to `stderr` and setting exit codes.
+- `facade.py` — `SalesAnalyserFacade` (strict DIP/OCP via injected `SalesReader`/`SummaryExporter` abstractions).
+- `cli.py` & `__main__.py` — Thin `argparse` CLI wiring `create_default_facade()`, printing warnings/errors to `stderr`, and setting exit codes.
 
 ## Local Setup & Usage
 
