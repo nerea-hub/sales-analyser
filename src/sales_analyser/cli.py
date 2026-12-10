@@ -2,13 +2,14 @@
 
 import argparse
 from collections.abc import Sequence
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 import sys
 from typing import TextIO
 
 from sales_analyser.exporters import CsvSummaryExporter, JsonSummaryExporter
 from sales_analyser.facade import SalesAnalyserFacade
-from sales_analyser.models import SalesAnalyserError
+from sales_analyser.models import InvalidOptionError, SalesAnalyserError
 from sales_analyser.readers import CsvSalesReader, JsonSalesReader
 
 
@@ -54,7 +55,36 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="{csv,json}",
         help="Explicitly set output format (csv or json), overriding --output extension.",
     )
+    parser.add_argument(
+        "--min-revenue",
+        dest="min_revenue",
+        default=None,
+        metavar="AMOUNT",
+        help="Minimum total revenue threshold (finite decimal >= 0) to include a product.",
+    )
     return parser
+
+
+def _parse_min_revenue(raw: str | None) -> Decimal | None:
+    """Parse and validate the CLI --min-revenue option."""
+    if raw is None:
+        return None
+    stripped = raw.strip()
+    if not stripped or "_" in stripped:
+        raise InvalidOptionError(
+            f"Invalid --min-revenue value '{raw}': must be a finite decimal >= 0"
+        )
+    try:
+        amount = Decimal(stripped)
+    except InvalidOperation as exc:
+        raise InvalidOptionError(
+            f"Invalid --min-revenue value '{raw}': must be a finite decimal >= 0"
+        ) from exc
+    if not amount.is_finite() or amount < Decimal("0"):
+        raise InvalidOptionError(
+            f"Invalid --min-revenue value '{raw}': must be a finite decimal >= 0"
+        )
+    return amount
 
 
 def main(
@@ -71,10 +101,12 @@ def main(
     active_facade = facade if facade is not None else create_default_facade()
 
     try:
+        min_revenue = _parse_min_revenue(args.min_revenue)
         result = active_facade.analyse(
             input_path=args.input,
             output_path=args.output,
             output_format=args.output_format,
+            min_revenue=min_revenue,
         )
     except SalesAnalyserError as exc:
         print(f"Error: {exc}", file=stderr)

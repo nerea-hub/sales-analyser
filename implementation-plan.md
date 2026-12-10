@@ -5,10 +5,10 @@ The application uses a clean layered package structure under `src/sales_analyser
 - `models.py`: Immutable dataclasses (`SaleRecord`, `ProductSummary`, `ValidationError`, `AnalysisResult`).
 - `readers.py`: `SalesReader` interface (Protocol/ABC) and concrete implementations `CsvSalesReader`, `JsonSalesReader`.
 - `validator.py`: Validates raw dictionaries into `SaleRecord` instances or collects `ValidationError` entries.
-- `aggregator.py`: Pure domain logic grouping valid `SaleRecord` items by product and computing totals using `Decimal`.
+- `aggregator.py`: Pure domain logic grouping valid `SaleRecord` items by product, computing totals using `Decimal`, and optionally filtering by minimum revenue threshold (`min_revenue`).
 - `exporters.py`: `SummaryExporter` interface (Protocol/ABC) and concrete implementations `CsvSummaryExporter`, `JsonSummaryExporter`.
-- `facade.py`: `SalesAnalyserFacade` coordinating format selection, reading, validation, aggregation, and export.
-- `cli.py` & `__main__.py`: Parses CLI arguments (`argparse`), invokes `SalesAnalyserFacade`, prints errors/warnings to `stderr`, and sets exit codes.
+- `facade.py`: `SalesAnalyserFacade` coordinating format selection, reading, validation, aggregation/filtering, and export while depending strictly on `SalesReader`/`SummaryExporter` abstractions.
+- `cli.py` & `__main__.py`: Parses CLI arguments (`argparse`, including `--min-revenue`), wires `create_default_facade()`, invokes `SalesAnalyserFacade`, prints errors/warnings to `stderr`, and sets exit codes.
 
 ## 2. Dependencies
 - **Production:** Python 3.12 standard library only (`csv`, `json`, `decimal`, `argparse`, `pathlib`, `dataclasses`, `typing`).
@@ -33,7 +33,7 @@ The application uses a clean layered package structure under `src/sales_analyser
 ### Pattern 2: Facade (Structural)
 - **Problem:** The CLI layer (or any future interface) would otherwise need to wire readers, validators, aggregators, and exporters directly, duplicating orchestration logic.
 - **Participants:**
-  - *Facade:* `SalesAnalyserFacade` (`analyse(input_path, output_path, output_format)`).
+  - *Facade:* `SalesAnalyserFacade` (`analyse(input_path, output_path, output_format, min_revenue)`).
   - *Subsystem classes:* `SalesReader`, `RecordValidator`, `SalesAggregator`, `SummaryExporter`.
 - **Benefit:** Exposes a single cohesive entry point and keeps `cli.py` thin.
 - **Simpler Alternative:** Putting orchestration directly inside `cli.py`. Facade is justified so orchestration can be tested directly without invoking subprocesses or `argparse`.
@@ -51,3 +51,4 @@ The application uses a clean layered package structure under `src/sales_analyser
 | 4 | `exporters.py` (`CsvSummaryExporter`, `JsonSummaryExporter`) | R4, R5 | Unit tests verify exact CSV/JSON output formatting and unsupported format errors. |
 | 5 | `facade.py`, `cli.py`, and `__main__.py` | R1–R5 | Integration tests verify Acceptance Examples A, B, and C end-to-end. |
 | 6 | `Dockerfile`, `.dockerignore`, and `README.md` | R6 | `docker build`, `docker run` with mounted volume, and `pytest -v` inside container succeed; output file persists after container removal. |
+| 7 | Minimum revenue filter (`--min-revenue`) across `aggregator.py`, `facade.py`, `cli.py`, docs, and tests | R7 | Unit and CLI tests verify boundary/filtering behavior, invalid threshold errors without file creation, and Acceptance Example D locally and inside Docker. |

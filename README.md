@@ -29,6 +29,9 @@ python -m venv .venv
 
 # Override output format explicitly
 .\.venv\Scripts\python.exe -m sales_analyser --input sales.csv --output report.txt --format json
+
+# Filter products by minimum total revenue (>= 500)
+.\.venv\Scripts\python.exe -m sales_analyser --input sales.csv --output summary.json --min-revenue 500
 ```
 
 ## Docker Usage & Persistence

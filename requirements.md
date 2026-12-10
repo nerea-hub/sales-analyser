@@ -4,7 +4,7 @@
 Small business analysts and operations staff who need a reproducible command-line tool to validate raw sales files (CSV or JSON), aggregate product revenue, and export clean summary reports without manual spreadsheet work.
 
 ## 2. Interface, Language, and Verification
-- **Interface:** Command-Line Interface (CLI) invoked as `python -m sales_analyser --input <path> --output <path> [--format csv|json]`.
+- **Interface:** Command-Line Interface (CLI) invoked as `python -m sales_analyser --input <path> --output <path> [--format csv|json] [--min-revenue <amount>]`.
 - **Language & Runtime:** Python 3.12 (standard library only for production code; `pytest` for testing).
 - **Test Command:** `pytest -v`
 
@@ -15,6 +15,7 @@ Small business analysts and operations staff who need a reproducible command-lin
 - **R4 (Summary Export):** Export the aggregated summary to `.csv` or `.json`, inferred from `--output` file extension or explicitly overridden by `--format`.
 - **R5 (Error Handling):** Gracefully handle missing input files, malformed CSV/JSON syntax, empty input files, and unsupported file extensions by printing a clear error message to `stderr` and returning a non-zero exit code.
 - **R6 (Container Output Persistence):** When executed inside Docker with a mounted host volume (e.g., `/data`), exported summary files must be written to the mounted volume so they persist after the container is removed or replaced.
+- **R7 (Minimum Revenue Filter):** Support an optional `--min-revenue <amount>` CLI flag accepting a finite decimal `>= 0`. When provided, filter aggregated product summaries to keep only products with `total_revenue >= min_revenue` before exporting. Negative, non-numeric, or non-finite (`NaN`, `Infinity`) values must print a clear error message to `stderr`, return a non-zero exit code, and create no output file.
 
 ## 4. Valid and Invalid Inputs
 - **Valid CSV:** Header `product,quantity,unit_price` with valid rows (e.g., `Widget,3,12.50`).
@@ -62,6 +63,27 @@ Keyboard,2,100.00
 ### Example C — Unsupported Format
 **Input:** `sales.xml`
 **Expected Behavior:** Non-zero exit code; clear error message on `stderr` stating unsupported format; no output file created.
+
+### Example D — Minimum Revenue Filter (CSV to JSON)
+**Input (`sales.csv`):**
+```csv
+product,quantity,unit_price
+Laptop,2,800.00
+Mouse,5,20.50
+Laptop,1,800.00
+```
+
+**Invocation:** `python -m sales_analyser --input sales.csv --output summary.json --min-revenue 500`
+
+**Expected Output (`summary.json`):**
+```json
+[
+  {"product": "Laptop", "total_quantity": 3, "total_revenue": 2400.0}
+]
+```
+
+**Invalid Filter Invocation:** `--min-revenue -10` or `--min-revenue abc`
+**Expected Behavior:** Non-zero exit code; clear error message on `stderr`; no output file created.
 
 ## 6. Persistence
 No internal database is required. Persistence applies to input datasets and generated summary reports stored in a host directory mounted into the Docker container.
