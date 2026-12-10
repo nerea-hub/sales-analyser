@@ -1,0 +1,20 @@
+﻿*   e9323da (HEAD -> develop) merge: integrate approved feature/min-revenue-filter into develop
+|\  
+| * 44c7c03 (feature/min-revenue-filter) feat: add R7 minimum revenue filter (--min-revenue) with docs and tests
+|/  
+| *   6f855c7 (tag: v1.0.0, main) release: v1.0.0
+| |\  
+| |/  
+|/|   
+* |   afc4a8a merge: integrate feature/cli-and-docker into develop
+|\ \  
+| * | 347d054 (feature/cli-and-docker) refactor: enforce module-level DIP in facade and deduplicate validator
+| * | 5815f17 feat: add facade, CLI entry point, integration tests, Dockerfile, and README
+|/ /  
+* |   9bfc5f4 merge: integrate feature/core-domain into develop
+|\ \  
+| |/  
+|/|   
+| * 2d7ce94 (feature/core-domain) feat: implement core domain models, validator, readers, aggregator, and exporters
+|/  
+* 088ee41 docs: add approved requirements and implementation plan
