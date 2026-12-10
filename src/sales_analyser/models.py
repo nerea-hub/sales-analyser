@@ -20,6 +20,10 @@ class ExportError(SalesAnalyserError):
     """Raised when exporting the summary report fails."""
 
 
+class InvalidOptionError(SalesAnalyserError):
+    """Raised when an invalid CLI or analysis option value is supplied."""
+
+
 @dataclass(frozen=True)
 class RawRecord:
     """Raw unvalidated record extracted by a SalesReader."""
