@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+import pytest
 
 from sales_analyser.cli import main
 from sales_analyser.facade import SalesAnalyserFacade
@@ -253,3 +254,125 @@ def test_module_cli_invocation_subprocess(tmp_path: Path) -> None:
     assert json.loads(output_file.read_text(encoding="utf-8")) == [
         {"product": "Laptop", "total_quantity": 2, "total_revenue": 1600.0}
     ]
+
+
+def test_acceptance_example_d_min_revenue_filter_csv_to_json(tmp_path: Path) -> None:
+    input_file = tmp_path / "sales.csv"
+    output_file = tmp_path / "summary.json"
+    input_file.write_text(
+        "product,quantity,unit_price\n"
+        "Laptop,2,800.00\n"
+        "Mouse,5,20.50\n"
+        "Laptop,1,800.00\n",
+        encoding="utf-8",
+    )
+
+    stderr = io.StringIO()
+    exit_code = main(
+        [
+            "--input",
+            str(input_file),
+            "--output",
+            str(output_file),
+            "--min-revenue",
+            "500",
+        ],
+        err_stream=stderr,
+    )
+
+    assert exit_code == 0
+    assert stderr.getvalue() == ""
+    assert json.loads(output_file.read_text(encoding="utf-8")) == [
+        {"product": "Laptop", "total_quantity": 3, "total_revenue": 2400.0}
+    ]
+
+
+def test_min_revenue_zero_and_all_filtered_out_behavior(tmp_path: Path) -> None:
+    input_file = tmp_path / "sales.csv"
+    input_file.write_text(
+        "product,quantity,unit_price\n"
+        "Mouse,5,20.50\n",
+        encoding="utf-8",
+    )
+
+    # Zero keeps all products
+    out_zero = tmp_path / "zero.csv"
+    assert (
+        main(
+            ["--input", str(input_file), "--output", str(out_zero), "--min-revenue", "0"],
+            err_stream=io.StringIO(),
+        )
+        == 0
+    )
+    assert out_zero.read_text(encoding="utf-8").splitlines() == [
+        "product,total_quantity,total_revenue",
+        "Mouse,5,102.50",
+    ]
+
+    # High threshold writes empty summary cleanly
+    out_high = tmp_path / "high.json"
+    assert (
+        main(
+            ["--input", str(input_file), "--output", str(out_high), "--min-revenue", "999.99"],
+            err_stream=io.StringIO(),
+        )
+        == 0
+    )
+    assert json.loads(out_high.read_text(encoding="utf-8")) == []
+
+
+@pytest.mark.parametrize(
+    "bad_value",
+    ["-10", "-0.01", "abc", "", "   ", "NaN", "Infinity", "-Infinity", "1_000"],
+)
+def test_invalid_min_revenue_fails_without_creating_output_file(
+    tmp_path: Path, bad_value: str
+) -> None:
+    input_file = tmp_path / "sales.csv"
+    output_file = tmp_path / "never_created" / "summary.json"
+    input_file.write_text("product,quantity,unit_price\nLaptop,2,800.00\n", encoding="utf-8")
+
+    stderr = io.StringIO()
+    exit_code = main(
+        [
+            "--input",
+            str(input_file),
+            "--output",
+            str(output_file),
+            f"--min-revenue={bad_value}",
+        ],
+        err_stream=stderr,
+    )
+
+    assert exit_code != 0
+    assert "min-revenue" in stderr.getvalue().lower()
+    assert not output_file.exists()
+    assert not output_file.parent.exists()
+
+
+def test_min_revenue_negative_argument_subprocess(tmp_path: Path) -> None:
+    input_file = tmp_path / "sales.csv"
+    output_file = tmp_path / "summary.json"
+    input_file.write_text("product,quantity,unit_price\nLaptop,2,800.00\n", encoding="utf-8")
+
+    proc = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "sales_analyser",
+            "--input",
+            str(input_file),
+            "--output",
+            str(output_file),
+            "--min-revenue",
+            "-10",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert proc.returncode != 0
+    assert "min-revenue" in proc.stderr.lower()
+    assert not output_file.exists()
+

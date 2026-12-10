@@ -1,9 +1,10 @@
 """Facade coordinating format strategy lookup, reading, validation, aggregation, and export."""
 
 from collections.abc import Mapping
+from decimal import Decimal
 from pathlib import Path
 
-from sales_analyser.aggregator import SalesAggregator
+from sales_analyser.aggregator import SalesAggregator, validate_min_revenue
 from sales_analyser.exporters import SummaryExporter
 from sales_analyser.models import AnalysisResult, UnsupportedFormatError
 from sales_analyser.readers import SalesReader
@@ -38,14 +39,16 @@ class SalesAnalyserFacade:
         input_path: Path,
         output_path: Path,
         output_format: str | None = None,
+        min_revenue: Decimal | None = None,
     ) -> AnalysisResult:
         """Execute the full sales analysis pipeline from input file to exported summary."""
+        threshold = validate_min_revenue(min_revenue)
         reader = self._resolve_reader(input_path)
         exporter = self._resolve_exporter(output_path, output_format)
 
         raw_records = reader.read(input_path)
         valid_records, errors = self._validator.validate_all(raw_records)
-        summaries = self._aggregator.aggregate(valid_records)
+        summaries = self._aggregator.aggregate(valid_records, min_revenue=threshold)
         exporter.export(summaries, output_path)
 
         return AnalysisResult(
